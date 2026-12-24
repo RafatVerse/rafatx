@@ -34,6 +34,7 @@
     for (let x = 0; x <= 4000; x += 1000) s += `<path d="M${x - 9} 190h18l5 560h-28z" fill="#2a1f1a"/><path d="M${x - 46} 229h92v11h-92zM${x - 46} 255h92v11h-92zM${x - 34} 293h68v11h-68z" fill="#2a1f1a"/>`;
     E.wires.innerHTML = s; }
 
+  $$('.puffs').forEach(b => b.style.display = 'none');
   const T = {}; // trains: element, height, width
   function layout() {
     vw = innerWidth; vh = innerHeight; tall = vw < vh;
@@ -60,7 +61,6 @@
     tf(main, nose - main._w, base - h + bob);
     if (T[k].length > 1) T[k][0].style.transform = `translate3d(${nose - main._w}px,${base + h * .06}px,0) scaleY(-1)`;
     lastRun[k] = [nose, base, dist];
-    smoke(k, nose, base, dist);
   }
 
   function smoke(k, nose, base, run) {
@@ -228,15 +228,17 @@
   let movingUntil = 0, nextPuff = 0;
   function chimney(now, p) {
     if (now > movingUntil || now < nextPuff) return;
+    const clear = () => $$('.pop.live').forEach(m => m.remove());
     // only where an engine is in plain view (not in the compartment, the tunnel or Mostar)
     const k = p < .12 ? 's1' : p > .4 && p < .565 ? 's3' : p > .79 && p < .895 ? 's5' : p > .925 ? 's6' : null;
-    if (!k) return;
+    if (!k) return clear(); // don't let clouds drift into a scene with no engine
     const loco = $('.train:not(.mirror) img:last-child', S[k]), r = loco.getBoundingClientRect(), h = r.height;
     const x = r.right - h * G.chimX, y = r.top + h * G.chimY;
     if (x < 0 || x > vw + h) return;
-    nextPuff = now + 110;
+    nextPuff = now + 100;
     const size = Math.max(54, h * (.6 + Math.random() * .25));
-    puff(x, y - size * .1, size, Math.max(70, h * (.8 + Math.random() * .5)), k === 's5', Math.max(50, h * .7));
+    const m = puff(x, y - size * .15, size, Math.max(70, h * (.8 + Math.random() * .5)), k === 's5', Math.max(50, h * .7), 750 + Math.random() * 300);
+    m?.classList.add('live');
   }
 
   // micro interactions
@@ -244,12 +246,13 @@
     if (getComputedStyle(e).visibility !== 'visible') return false;
     const r = e.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom;
   });
-  function puff(x, y, size, rise, night, back = 0) {
+  function puff(x, y, size, rise, night, back = 0, life = 900 + Math.random() * 500) {
     if (calm) return;
     const m = Object.assign(new Image(), { alt: '', className: 'pop', src: `puff${Math.random() * 3 | 0}${night ? '-night' : ''}.webp` });
     Object.assign(m.style, { left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px' });
     document.body.append(m);
-    m.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: `translate(${(Math.random() - .7) * rise - back}px,${-rise}px) scale(1.25)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'ease-out' }).onfinish = () => m.remove();
+    m.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: `translate(${(Math.random() - .7) * rise - back}px,${-rise}px) scale(1.25)`, opacity: 0 }], { duration: life, easing: 'ease-out' }).onfinish = () => m.remove();
+    return m;
   }
   addEventListener('click', e => {
     if (e.target.closest('button,a,dialog')) return;
@@ -283,11 +286,10 @@
     const dt = Math.min(50, now - then); then = now;
     if (ride) { pos = clamp(pos + ride * dt * max() / 1000, 0, max()); scrollTo(0, pos); if (pos <= 0 || pos >= max()) drive(0); }
     const t = target(); cur = calm ? t : Math.abs(t - cur) < 1e-5 ? t : cur + (t - cur) * (1 - Math.exp(-dt / 110));
-    if (cur !== last) { if (last >= 0) movingUntil = now + 500; render(cur); hear(cur); last = cur; }
+    if (cur !== last) { if (last >= 0 && Math.abs(cur - last) > dt * 3e-6) movingUntil = now + 120; render(cur); hear(cur); last = cur; }
     if (!calm) {
       clock += dt / 1000 * boost; boost *= Math.exp(-dt / 600);
       chimney(now, cur);
-      for (const k in lastRun) if (S[k].style.visibility === 'visible') { smoke(k, ...lastRun[k]); }
     }
     requestAnimationFrame(tick);
   }
