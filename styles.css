@@ -93,3 +93,20 @@ button:hover{background:linear-gradient(180deg,#bd3219,#8b200f);box-shadow:inset
 #more:hover,#copymail:hover{background:linear-gradient(180deg,#bd3219,#8b200f);color:var(--cream)}
 dialog{border-radius:28px;border:1px solid var(--gold)}
 @media (max-aspect-ratio:1/1){#top button{padding:.75em 1.05em}}
+
+#loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem}
+#loader p{font-weight:800;font-size:2.6rem;letter-spacing:.08em;color:#a32813}
+#loader i{width:min(15rem,60vw);height:6px;border-radius:9px;background:rgba(23,37,35,.2);overflow:hidden}
+#loader b{display:block;width:0;height:100%;background:#a32813;transition:width .2s}
+#loader span{font-weight:600}
+#go{position:fixed;z-index:6;left:50%;bottom:max(2dvh,env(safe-area-inset-bottom));translate:-50% 0;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s,transform .18s}
+#go.on{opacity:1;visibility:visible}
+#go em{font-style:normal;display:inline-block;margin-left:.5em;animation:nudge 1.3s ease-in-out infinite}
+@keyframes nudge{50%{translate:5px 0}}
+@media (max-aspect-ratio:1/1){#go{bottom:max(3.5dvh,env(safe-area-inset-bottom));padding:1.05em 1.7em;font-size:1.05rem}}
+.phone #tun .l{-webkit-mask:none;mask:none}
+@media (prefers-reduced-motion:reduce){#go em{animation:none}}
+#top button,#go{white-space:nowrap}
+@media (max-width:380px){#top{padding-inline:.7rem}#top button{font-size:.85rem;padding:.7em .8em}#home{font-size:1rem!important}#top div{gap:.35rem}}
+@media (max-aspect-ratio:1/1){#sub{white-space:nowrap;width:auto;font-size:.95rem}}
+@media (max-aspect-ratio:1/1) and (max-height:620px){#go{padding:.75em 1.4em;font-size:.95rem}#sub{font-size:.85rem}}

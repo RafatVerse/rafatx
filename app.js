@@ -15,7 +15,10 @@
   let door = null, vw, vh, W, H, tall, X = {}, Y, D = 0;
 
   // images: phones get the 2048 set
-  const size = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 2100 && !matchMedia('(pointer: coarse)').matches ? 3840 : 2048;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  document.documentElement.classList.toggle('phone', phone);
+  let enter = calm || shot || Q.has('p') ? 1 : -.12; // the train drives in once the page has loaded
+  const size = phone ? 1600 : Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 2100 ? 3840 : 2048;
   const src = n => `${n}-${size}.webp`;
   const ready = i => i.complete && i.naturalWidth ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 15000); });
 
@@ -27,7 +30,7 @@
   });
   const NP = 24;
   $$('.puffs').forEach(b => { for (let i = 0; i < NP; i++) { const m = new Image(); m.alt = ''; m.dataset.s = 'puff' + i % 3 + (b.closest('#s5') ? '-night' : ''); b.append(m); } });
-  const load = root => { const a = $$('[data-l],[data-s]', root).filter(i => !i.src); a.forEach(i => i.src = i.dataset.l ? src(i.dataset.l) : `${i.dataset.s}.webp`); return Promise.all(a.map(ready)); };
+  const load = root => { const a = $$('[data-l],[data-s]', root).filter(i => !i.src); a.forEach(i => i.decoding = 'sync'); a.forEach(i => i.src = i.dataset.l ? src(i.dataset.l) : `${i.dataset.s}.webp`); return Promise.all(a.map(ready)); };
 
   // telegraph wires: one repeating strip
   { let s = ''; for (const y of [236, 262, 300]) { s += `<path d="M0 ${y}`; for (let x = 0; x < 4000; x += 1000) s += `Q${x + 500} ${y + 130} ${x + 1000} ${y}`; s += '" fill="none" stroke="#1f2b2b" stroke-width="3.2"/>'; }
@@ -45,7 +48,7 @@
     for (const k in hs) T[k] = [...new Set(T[k])];
     const tw = tall ? vw * .86 : Math.min(vw * .7, vh * 1.32), tx = vw / 2 - tw / 2 - X.s1, ty = (tall ? .17 : .115) * vh - Y;
     Object.assign(E.title.style, { left: tx + 'px', top: ty + 'px', width: tw + 'px', height: tw * 330 / 960 + 'px' });
-    Object.assign(E.sub.style, { left: vw / 2 - X.s1 + 'px', top: vh * (tall ? .885 : .938) - Y + 'px' }); $$('.rail').forEach(r => r.style.height = .05 * H + 'px');
+    Object.assign(E.sub.style, { left: vw / 2 - X.s1 + 'px', top: (tall ? vh - $('#go').offsetHeight - Math.max(20, vh * .035) - 20 : vh * .89) - Y + 'px' }); $$('.rail').forEach(r => r.style.height = .05 * H + 'px');
     E.diver.style.height = .085 * H + 'px'; E.splash.style.height = .13 * H + 'px';
   }
 
@@ -86,7 +89,9 @@
     if (on(S.s1, p < .176)) {
       const h = T.s1h, t = seg(p, 0, .15), base = (tall ? .8 : .832) * H, z = smooth(seg(p, .122, .176));
       tf(E.rail, 0, base - h * .012);
-      const n0 = vw * (tall ? .93 : .6) - X.s1, n1 = vw / 2 - X.s1 + h * G.winX, nose = lerp(n0, n1, t ** 2.4);
+      const n0 = vw * (tall ? .93 : .6) - X.s1, n1 = vw / 2 - X.s1 + h * G.winX;
+      let nose = lerp(n0, n1, t ** 2.4);
+      nose -= (1 - clamp(enter)) ** 2 * (nose + X.s1 + 12);
       const dist = .22 + (nose - n0) / h; D = dist;
       train('s1', nose, base, dist);
       tf(L['s1-scene'], -t * .022 * W, 0, 1.05);
@@ -227,7 +232,7 @@
   // while the journey is moving, the funnel throws the same clouds a tap does
   let movingUntil = 0, nextPuff = 0;
   function chimney(now, p) {
-    if (now > movingUntil || now < nextPuff) return;
+    if (now > movingUntil || now < nextPuff || (phone && $$('.pop.live').length > 7)) return;
     const clear = () => $$('.pop.live').forEach(m => m.remove());
     // only where an engine is in plain view (not in the compartment, the tunnel or Mostar)
     const k = p < .12 ? 's1' : p > .4 && p < .565 ? 's3' : p > .79 && p < .895 ? 's5' : p > .925 ? 's6' : null;
@@ -235,7 +240,7 @@
     const loco = $('.train:not(.mirror) img:last-child', S[k]), r = loco.getBoundingClientRect(), h = r.height;
     const x = r.right - h * G.chimX, y = r.top + h * G.chimY;
     if (x < 0 || x > vw + h) return;
-    nextPuff = now + 100;
+    nextPuff = now + (phone ? 170 : 100);
     const size = Math.max(54, h * (.6 + Math.random() * .25));
     const m = puff(x, y - size * .15, size, Math.max(70, h * (.8 + Math.random() * .5)), k === 's5', Math.max(50, h * .7), 750 + Math.random() * 300);
     if (m) { m.classList.add('live'); m.style.zIndex = 'auto'; S[k].after(m); }
@@ -285,8 +290,10 @@
   function tick(now) {
     const dt = Math.min(50, now - then); then = now;
     if (ride) { pos = clamp(pos + ride * dt * max() / 1000, 0, max()); scrollTo(0, pos); if (pos <= 0 || pos >= max()) drive(0); }
+    if (enter < 1) { enter = Math.min(1, enter + dt / 3600 * (scrollY > 8 ? 6 : 1)); last = -1; if (enter > 0 && enter < .9) movingUntil = now + 120; }
     const t = target(); cur = calm ? t : Math.abs(t - cur) < 1e-5 ? t : cur + (t - cur) * (1 - Math.exp(-dt / 110));
     if (cur !== last) { if (last >= 0 && Math.abs(cur - last) > dt * 3e-6) movingUntil = now + 120; render(cur); hear(cur); last = cur; }
+    go.classList.toggle('on', enter >= 1 && cur < .02 && !ride);
     if (!calm) {
       clock += dt / 1000 * boost; boost *= Math.exp(-dt / 600);
       chimney(now, cur);
@@ -299,15 +306,26 @@
   $('#home').onclick = () => { drive(0); scrollTo({ top: 0 }); };
   $('#snd').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); e.target.textContent = v ? 'Sound off' : 'Sound on'; sound(v); };
   $('#more').onclick = () => $('#dlg').showModal();
+  const go = $('#go');
+  go.onclick = () => calm ? scrollTo(0, STOPS[1] * max()) : drive(1 / 80);
   if (calm) btn.hidden = true;
 
   addEventListener('resize', () => { if (innerWidth === vw && Math.abs(innerHeight - vh) < 120 && tall) return; layout(); last = -1; });
   layout();
   (async () => {
-    if (shot) { $('#loader').style.display = 'none'; $('#top').style.transition = 'none'; const p = +(Q.get('p') || 0); render(p); await load(document); await document.fonts.ready; render(p); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); document.body.id = 'screenshot-ready'; return; }
+    if (shot) { $('#loader').style.display = 'none'; $('#top').style.transition = 'none'; const p = +(Q.get('p') || 0); render(p); await load(document); await document.fonts.ready; render(p); go.classList.toggle('on', p < .02); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); document.body.id = 'screenshot-ready'; return; }
     if (Q.has('p')) scrollTo(0, Q.get('p') * max());
     cur = target(); render(cur);
-    await load(S.s1); $('#loader').classList.add('off'); requestAnimationFrame(t => { then = t; tick(t); });
-    for (const k of ['s2', 'tun', 's3', 'coach', 's4', 'water', 's5', 'cyp', 's6']) { await load(S[k]); for (const i of $$('.l', S[k])) await i.decode?.().catch(() => {}); }
+    // everything is fetched and decoded before the curtain lifts, so no scene arrives in pieces
+    const all = $$('[data-l],[data-s]'), bar = $('#loader b'), pct = $('#loader span');
+    let done = 0;
+    const step = () => { const v = Math.round(++done / all.length * 100); bar.style.width = v + '%'; pct.textContent = v + '%'; };
+    const frame = () => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 120); });
+    const loading = load(document);
+    const prepare = Promise.all(all.map(i => ready(i).then(() => i.decode?.().catch(() => {})).then(step)));
+    await Promise.race([Promise.all([loading, prepare]), new Promise(r => setTimeout(r, 30000))]);
+    for (const p of [.22, .33, .45, .62, .75, .85, .96]) { render(p); await frame(); await frame(); } // paint each scene once
+    cur = target(); on(E.diver, false); on(E.splash, false); render(cur); await frame();
+    $('#loader').classList.add('off'); requestAnimationFrame(t => { then = t; tick(t); });
   })();
 })();
