@@ -238,7 +238,7 @@
     nextPuff = now + 100;
     const size = Math.max(54, h * (.6 + Math.random() * .25));
     const m = puff(x, y - size * .15, size, Math.max(70, h * (.8 + Math.random() * .5)), k === 's5', Math.max(50, h * .7), 750 + Math.random() * 300);
-    m?.classList.add('live');
+    if (m) { m.classList.add('live'); m.style.zIndex = 'auto'; S[k].after(m); }
   }
 
   // micro interactions
