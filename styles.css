@@ -110,3 +110,7 @@ dialog{border-radius:28px;border:1px solid var(--gold)}
 @media (max-width:380px){#top{padding-inline:.7rem}#top button{font-size:.85rem;padding:.7em .8em}#home{font-size:1rem!important}#top div{gap:.35rem}}
 @media (max-aspect-ratio:1/1){#sub{white-space:nowrap;width:auto;font-size:.95rem}}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#go{padding:.75em 1.4em;font-size:.95rem}#sub{font-size:.85rem}}
+.social{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.social a{pointer-events:auto;text-decoration:none;font-size:.92rem;font-weight:600;line-height:1;padding:.7em 1.05em;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(180deg,#fff8e9,#f1ddb5);color:var(--ink);transition:transform .18s,background-color .2s}
+.social a:hover{transform:translateY(-2px);background:var(--red);color:var(--cream)}
+.c[style*="hidden"] .social a{pointer-events:none}
